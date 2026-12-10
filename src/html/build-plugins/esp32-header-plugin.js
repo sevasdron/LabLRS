@@ -1,7 +1,14 @@
 import { promises as fs } from 'fs'
 import path from 'path'
+import zlib from 'zlib'
 
-import Zopfli from 'node-zopfli-es'
+let Zopfli = null
+try {
+  const mod = await import('node-zopfli-es')
+  Zopfli = mod.default
+} catch (_e) {
+  // Native zopfli addon unavailable (e.g. built without make/gcc); fall back to zlib
+}
 
 // Build plugin: compress `dist/` assets and emit a firmware-consumable C
 // header.
@@ -140,7 +147,9 @@ export function viteEsp32HeaderPlugin(options = {}) {
         const webPath = '/' + rel
         const id = toCIdentifier(rel)
         const data = normalizeTextEol(rel, await fs.readFile(abs))
-        const compressed = Zopfli.gzipSync(data, { numiterations: 15 })
+        const compressed = Zopfli
+          ? Zopfli.gzipSync(data, { numiterations: 15 })
+          : zlib.gzipSync(data, { level: 9 })
         totalCompressedBytes += compressed.length
         const contentType = guessContentType(rel)
         const hex = toHexArray(compressed)

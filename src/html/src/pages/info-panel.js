@@ -65,6 +65,9 @@ class InfoPanel extends LitElement {
                         ${elrsState.options['tlm-interval'] !== 240 ?
                                 html`<tr><td><b>Telemetry Report Interval (ms)</b></td><td>${elrsState.options['tlm-interval']}</td></tr>`
                                 : ''}
+                        ${elrsState.options['auto-mavlink'] ?
+                                html`<tr><td><b>Auto MAVLink Mode</b></td><td>Enabled</td></tr>`
+                                : ''}
                         <!-- /FEATURE: IS_TX -->
                         ${elrsState.settings?.custom_hardware ?
                                 html`<tr><td><b>Customised Hardware Settings</b></td><td>True</td></tr>`
@@ -94,7 +97,8 @@ class InfoPanel extends LitElement {
         // /FEATURE: NOT IS_TX
 
         // FEATURE: IS_TX
-        custom |= elrsState.options['tlm-interval'] !== 240
+        custom |= elrsState.options['tlm-interval'] !== 240 ||
+            elrsState.options['auto-mavlink']
         // /FEATURE: IS_TX
         return custom
     }

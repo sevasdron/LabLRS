@@ -529,7 +529,12 @@ void ICACHE_RAM_ATTR SendRCdataToRF()
   // this is the case when bench testing and TXing without a handset
   bool dontSendChannelData = false;
   uint32_t lastRcData = handset->GetRCdataLastRecv();
-  if (lastRcData && (micros() - lastRcData > 1000000))
+  if (firmwareOptions.auto_mavlink && config.GetLinkMode() == TX_MAVLINK_MODE && !lastRcData)
+  {
+    // In Auto MAVLink mode without any handset RC input yet, only send SYNC and DATA packets.
+    dontSendChannelData = true;
+  }
+  else if (lastRcData && (micros() - lastRcData > 1000000))
   {
     // The tx is in Mavlink mode and without a valid crsf or RC input.  Do not send stale or fake zero packet RC!
     // Only send SYNC and DATA packets.
@@ -949,6 +954,10 @@ static void UpdateConnectDisconnectStatus()
     {
       DBGLN("got downlink conn");
       RxDisconnected_Ms = 0;
+      if (firmwareOptions.auto_mavlink)
+      {
+        webserverPreventAutoStart = true;
+      }
       setConnectionState(connected);
 
       apInputBuffer.flush();
@@ -1441,7 +1450,7 @@ void setup()
       crsfRouter.addConnector(&usbConnector);
 
       // When a CRSF handset is detected, it will add itself to the router
-      handset->registerCallbacks(UARTconnected, firmwareOptions.is_airport ? nullptr : UARTdisconnected);
+      handset->registerCallbacks(UARTconnected, (firmwareOptions.is_airport || firmwareOptions.auto_mavlink) ? nullptr : UARTdisconnected);
     }
 
     config.Load(); // Load the stored values from eeprom
@@ -1511,6 +1520,19 @@ void setup()
     config.SetTlm(TLM_RATIO_1_2); // Force TLM ratio of 1:2 for balanced bi-dir link
     config.SetMotionMode(0); // Ensure motion detection is off
     UARTconnected();
+  }
+  else if (firmwareOptions.auto_mavlink)
+  {
+    config.SetLinkMode(TX_MAVLINK_MODE);
+    config.SetTlm(TLM_RATIO_1_2);
+    if (OtaSwitchModeCurrent == smWideOr8ch && ExpressLRS_currAirRate_Modparams->PayloadLength == OTA4_PACKET_SIZE)
+    {
+      config.SetSwitchMode(smHybridOr16ch);
+    }
+    UARTconnected();
+    // Allow WiFi auto-start if no RX connects and no handset is attached
+    webserverPreventAutoStart = false;
+    setConnectionState(disconnected);
   }
 }
 

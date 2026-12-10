@@ -42,6 +42,7 @@ typedef struct _options {
     bool        _unused1:1;
     bool        unlock_higher_power:1;
     bool        is_airport:1;
+    bool        auto_mavlink:1;
     uint32_t    uart_baud;              // only use for airport
 #endif
 } __attribute__((packed)) firmware_options_t;

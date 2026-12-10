@@ -8,6 +8,7 @@ import {postWithFeedback} from "../utils/feedback.js"
 class TxOptionsPanel extends LitElement {
     @state() accessor domain
     @state() accessor isAirport
+    @state() accessor autoMavlink
     @state() accessor baudRate
     @state() accessor tlmInterval
     @state() accessor fanRuntime
@@ -15,6 +16,7 @@ class TxOptionsPanel extends LitElement {
     createRenderRoot() {
         this.domain = elrsState.options.domain
         this.isAirport = elrsState.options['is-airport']
+        this.autoMavlink = elrsState.options['auto-mavlink']
         this.baudRate = elrsState.options['airport-uart-baud']
         this.tlmInterval = elrsState.options['tlm-interval']
         this.fanRuntime = elrsState.options['fan-runtime']
@@ -54,6 +56,12 @@ class TxOptionsPanel extends LitElement {
                                ?checked="${this.isAirport}">
                         <label for="airport">Use as AirPort Serial device</label>
                     </div>
+                    <div class="mui-checkbox">
+                        <input id="auto-mavlink" type='checkbox'
+                               @change="${(e) => this.autoMavlink = e.target.checked}"
+                               ?checked="${this.autoMavlink}">
+                        <label for="auto-mavlink">Auto MAVLink mode (standalone without handset)</label>
+                    </div>
                     ${this.isAirport ? html`
                         <div class="mui-textfield">
                         <input id="baud" size='7' type='number'
@@ -90,6 +98,7 @@ class TxOptionsPanel extends LitElement {
             'tlm-interval': this.tlmInterval,
             'fan-runtime': this.fanRuntime,
             'is-airport': this.isAirport,
+            'auto-mavlink': this.autoMavlink,
             'airport-uart-baud': this.baudRate
         }
         saveOptions(changes, () => {
@@ -105,6 +114,7 @@ class TxOptionsPanel extends LitElement {
         changed |= this.tlmInterval !== elrsState.options['tlm-interval']
         changed |= this.fanRuntime !== elrsState.options['fan-runtime']
         changed |= this.isAirport !== elrsState.options['is-airport']
+        changed |= this.autoMavlink !== elrsState.options['auto-mavlink']
         changed |= this.baudRate !== elrsState.options['airport-uart-baud']
         return !!changed
     }

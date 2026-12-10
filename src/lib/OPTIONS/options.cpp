@@ -81,6 +81,7 @@ void saveOptions(Stream &stream, bool customised)
     doc["tlm-interval"] = firmwareOptions.tlm_report_interval;
     doc["unlock-higher-power"] = firmwareOptions.unlock_higher_power;
     doc["airport-uart-baud"] = firmwareOptions.uart_baud;
+    doc["auto-mavlink"] = firmwareOptions.auto_mavlink;
     #else
     doc["rcvr-uart-baud"] = firmwareOptions.uart_baud;
     doc["lock-on-first-connection"] = firmwareOptions.lock_on_first_connection;
@@ -186,6 +187,7 @@ static void options_LoadFromFlashOrFile(EspFlashStream &strmFlash)
     #if defined(TARGET_TX)
     firmwareOptions.tlm_report_interval = doc["tlm-interval"] | 240U;
     firmwareOptions.unlock_higher_power = doc["unlock-higher-power"] | false;
+    firmwareOptions.auto_mavlink = doc["auto-mavlink"] | false;
     #if defined(USE_AIRPORT_AT_BAUD)
     firmwareOptions.uart_baud = doc["airport-uart-baud"] | USE_AIRPORT_AT_BAUD;
     firmwareOptions.is_airport = doc["is-airport"] | true;
