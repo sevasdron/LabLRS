@@ -215,7 +215,9 @@ void POWERMGNT::setPower(PowerLevels_e Power)
 #endif
 
     CurrentPower = Power;
+#if defined(TARGET_TX)
     linkStats.uplink_TX_Power = powerToCrsfPower(PowerLevelContainer::currPower());
+#endif
     devicesTriggerEvent(EVENT_POWER_CHANGED);
 }
 

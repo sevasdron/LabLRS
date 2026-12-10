@@ -48,7 +48,7 @@ def process_json_flag(define):
         if parts.group(1) == "TLM_REPORT_INTERVAL_MS"  and not isRX:
             parts = re.search(r"-D(.*)\s*=\s*\"?([0-9]+).*\"?$", define)
             json_flags['tlm-interval'] = int(dequote(parts.group(2)))
-        if parts.group(1) == "FAN_MIN_RUNTIME"  and not isRX:
+        if parts.group(1) == "FAN_MIN_RUNTIME":
             parts = re.search(r"-D(.*)\s*=\s*\"?([0-9]+).*\"?$", define)
             json_flags['fan-runtime'] = int(dequote(parts.group(2)))
         if parts.group(1) == "RCVR_UART_BAUD" and isRX:

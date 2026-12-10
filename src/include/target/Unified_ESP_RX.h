@@ -50,15 +50,27 @@
 
 // Input
 #define GPIO_PIN_BUTTON hardware_pin(HARDWARE_button)
+#if defined(PLATFORM_ESP32)
+#define GPIO_PIN_BUTTON2 hardware_pin(HARDWARE_button2)
+#else
 #define GPIO_PIN_BUTTON2 UNDEF_PIN
+#endif
 
 // Lighting
+#if defined(PLATFORM_ESP32)
+#define GPIO_PIN_LED_BLUE hardware_pin(HARDWARE_led_blue)
+#define GPIO_LED_BLUE_INVERTED hardware_flag(HARDWARE_led_blue_invert)
+#define GPIO_PIN_LED_GREEN hardware_pin(HARDWARE_led_green)
+#define GPIO_LED_GREEN_INVERTED hardware_flag(HARDWARE_led_green_invert)
+#define GPIO_PIN_LED_RED (hardware_pin(HARDWARE_led_red) == UNDEF_PIN ? hardware_pin(HARDWARE_led) : hardware_pin(HARDWARE_led_red))
+#else
 #define GPIO_PIN_LED_RED hardware_pin(HARDWARE_led)
-#define GPIO_LED_RED_INVERTED hardware_flag(HARDWARE_led_red_invert)
 #define GPIO_PIN_LED_BLUE UNDEF_PIN
 #define GPIO_LED_BLUE_INVERTED false
 #define GPIO_PIN_LED_GREEN UNDEF_PIN
 #define GPIO_LED_GREEN_INVERTED false
+#endif
+#define GPIO_LED_RED_INVERTED hardware_flag(HARDWARE_led_red_invert)
 
 #define GPIO_PIN_LED_WS2812 hardware_pin(HARDWARE_led_rgb)
 #define OPT_WS2812_IS_GRB hardware_flag(HARDWARE_led_rgb_isgrb)
@@ -98,7 +110,8 @@
 #define PWM_VALUES_25MW hardware_u16_array(HARDWARE_vtx_amp_pwm_25mW)
 #define PWM_VALUES_100MW hardware_u16_array(HARDWARE_vtx_amp_pwm_100mW)
 
-#define OPT_HAS_THERMAL_LM75A false
+#define GPIO_PIN_BACKPACK_EN hardware_pin(HARDWARE_backpack_en)
+#define OPT_HAS_THERMAL_LM75A hardware_flag(HARDWARE_thermal_lm75a)
 #define GPIO_PIN_FAN_EN hardware_pin(HARDWARE_misc_fan_en)
 #define GPIO_PIN_FAN_PWM hardware_pin(HARDWARE_misc_fan_pwm)
 #define FAN_PWM_FREQ hardware_int(HARDWARE_misc_fan_pwm_freq)

@@ -54,31 +54,39 @@ static bool initialize()
     return enabled;
 }
 
-static void timeoutThermal()
+static inline uint8_t getThermalFanMode()
 {
 #if defined(TARGET_TX)
+    return config.GetFanMode();
+#else
+    return 0; // THERMAL_FAN_DEFAULT
+#endif
+}
+
+static void timeoutThermal()
+{
 #if !defined(PLATFORM_ESP32_S3)
-    if(OPT_HAS_THERMAL_LM75A)
+    if (OPT_HAS_THERMAL_LM75A)
 #endif
     {
         thermal.handle();
 #ifdef HAS_SMART_FAN
-        if(is_smart_fan_control & !is_smart_fan_working){
+        if (is_smart_fan_control & !is_smart_fan_working)
+        {
             is_smart_fan_working = true;
             thermal.update_threshold(USER_SMARTFAN_OFF);
         }
-        if(!is_smart_fan_control & is_smart_fan_working){
+        if (!is_smart_fan_control & is_smart_fan_working)
+        {
             is_smart_fan_working = false;
 #endif
-            thermal.update_threshold(config.GetFanMode());
+            thermal.update_threshold(getThermalFanMode());
 #ifdef HAS_SMART_FAN
         }
 #endif
     }
-#endif
 }
 
-#if defined(TARGET_TX) && defined(PLATFORM_ESP32)
 static void setFanSpeed()
 {
     const uint8_t defaultFanSpeeds[] = {
@@ -92,11 +100,13 @@ static void setFanSpeed()
         255  // 2000mW
     };
 
-    uint32_t speed = GPIO_PIN_FAN_SPEEDS == nullptr ? defaultFanSpeeds[POWERMGNT::currPower()] : GPIO_PIN_FAN_SPEEDS[POWERMGNT::currPower()-POWERMGNT::getMinPower()];
+    const uint8_t pwrOffset = POWERMGNT::currPower() - POWERMGNT::getMinPower();
+    uint32_t speed = (GPIO_PIN_FAN_SPEEDS == nullptr || pwrOffset >= GPIO_PIN_FAN_SPEEDS_COUNT)
+        ? defaultFanSpeeds[POWERMGNT::currPower()]
+        : GPIO_PIN_FAN_SPEEDS[pwrOffset];
     ledcWrite(fanChannel, speed);
     DBGLN("Fan speed: %d (power) -> %u (pwm)", POWERMGNT::currPower(), speed);
 }
-#endif
 
 /*
  * For enable-only fans:
@@ -112,7 +122,7 @@ static void timeoutFan()
     static uint8_t fanStateDuration;
     static bool fanIsOn;
 #if defined(TARGET_RX)
-    bool fanShouldBeOn = true;
+    bool fanShouldBeOn = POWERMGNT::currPower() >= PWR_250mW;
 #else
     bool fanShouldBeOn = POWERMGNT::currPower() >= (PowerLevels_e)config.GetPowerFanThreshold();
 #endif
@@ -120,7 +130,6 @@ static void timeoutFan()
     {
         if (fanShouldBeOn)
         {
-#if defined(TARGET_TX) && defined(PLATFORM_ESP32)
             if (GPIO_PIN_FAN_PWM != UNDEF_PIN)
             {
                 static PowerLevels_e lastPower = MinPower;
@@ -136,7 +145,6 @@ static void timeoutFan()
                 }
             }
             else
-#endif
             {
                 fanStateDuration = 0; // reset the timeout
             }
@@ -226,19 +234,17 @@ static int start()
 
 static int event()
 {
-#if defined(TARGET_TX)
     if (OPT_HAS_THERMAL_LM75A && GPIO_PIN_SCL != UNDEF_PIN && GPIO_PIN_SDA != UNDEF_PIN)
     {
 #ifdef HAS_SMART_FAN
-        if(!is_smart_fan_control)
+        if (!is_smart_fan_control)
         {
 #endif
-            thermal.update_threshold(config.GetFanMode());
+            thermal.update_threshold(getThermalFanMode());
 #ifdef HAS_SMART_FAN
         }
 #endif
     }
-#endif
     return DURATION_IGNORE;
 }
 

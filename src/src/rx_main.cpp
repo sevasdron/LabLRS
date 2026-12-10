@@ -1624,6 +1624,13 @@ static void setupTarget()
         pinMode(GPIO_PIN_ANT_GROUP, OUTPUT);
         digitalWrite(GPIO_PIN_ANT_GROUP, LOW);
     }
+#if defined(PLATFORM_ESP32)
+    if (GPIO_PIN_BACKPACK_EN != UNDEF_PIN)
+    {
+        pinMode(GPIO_PIN_BACKPACK_EN, OUTPUT);
+        digitalWrite(GPIO_PIN_BACKPACK_EN, LOW);
+    }
+#endif
 
     setupTargetCommon();
 }
