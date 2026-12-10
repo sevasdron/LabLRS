@@ -1429,6 +1429,17 @@ static void setupSerial()
 #if defined(PLATFORM_ESP32_S3) || defined(PLATFORM_ESP32_C3)
     USBSerial.begin(460800);
     BackpackOrLogStrm = &USBSerial;
+#elif defined(PLATFORM_ESP32)
+    if (GPIO_PIN_RCSIGNAL_TX != UNDEF_PIN && GPIO_PIN_RCSIGNAL_TX != U0TXD_GPIO_NUM)
+    {
+        auto *usbLog = new HardwareSerial(2);
+        usbLog->begin(115200, SERIAL_8N1, U0RXD_GPIO_NUM, U0TXD_GPIO_NUM);
+        BackpackOrLogStrm = usbLog;
+    }
+    else
+    {
+        BackpackOrLogStrm = &Serial;
+    }
 #else
     BackpackOrLogStrm = &Serial;
 #endif
