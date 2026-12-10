@@ -127,6 +127,43 @@ env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", UnifiedConfiguration.appendConfi
 if platform in ['espressif8266'] and "_WIFI" in target_name:
     env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", esp_compress.compressFirmware)
 
+def exportFirmware(source, target, env):
+    import json
+    import re
+    fw_type = "TX" if "_TX" in target_name else "RX"
+    out_dir = os.path.abspath(os.path.join(env['PROJECT_DIR'], '..', 'firmware'))
+    os.makedirs(out_dir, exist_ok=True)
+
+    counter_file = os.path.join(out_dir, '.build_numbers.json')
+    counters = {}
+    if os.path.exists(counter_file):
+        try:
+            with open(counter_file, 'r') as f:
+                counters = json.load(f)
+        except (ValueError, OSError):
+            counters = {}
+
+    last_num = int(counters.get(fw_type, 0))
+    pattern = re.compile(rf"^{fw_type}-(\d+)\.(\d{{3}})\.bin$")
+    for fname in os.listdir(out_dir):
+        m = pattern.match(fname)
+        if m:
+            last_num = max(last_num, int(m.group(1)) * 1000 + int(m.group(2)))
+
+    next_num = last_num + 1
+    counters[fw_type] = next_num
+    with open(counter_file, 'w') as f:
+        json.dump(counters, f, indent=2)
+
+    major, minor = divmod(next_num, 1000)
+    out_name = f"{fw_type}-{major}.{minor:03d}.bin"
+    out_path = os.path.join(out_dir, out_name)
+    shutil.copy2(str(target[0]), out_path)
+    print(f"Exported {fw_type} firmware: {out_path}")
+
+if platform != 'native':
+    env.AddPostAction("$BUILD_DIR/${PROGNAME}.bin", exportFirmware)
+
 def copyBootApp0bin(source, target, env):
     file = os.path.join(env.PioPlatform().get_package_dir("framework-arduinoespressif32"), "tools", "partitions", "boot_app0.bin")
     shutil.copy2(file, os.path.join(env['PROJECT_BUILD_DIR'], env['PIOENV']))
